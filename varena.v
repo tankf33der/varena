@@ -11,9 +11,9 @@ pub fn new(cap usize) !&Arena {
 	if cap == 0 {
 		return error('arena: zero size')
 	}
-	return &Arena {
+	return &Arena{
 		base: unsafe { malloc_noscan(cap) }
-		cap: cap
+		cap:  cap
 	}
 }
 
@@ -63,7 +63,7 @@ pub fn (mut arena Arena) free() {
 	}
 }
 
-// reset resets counter
+// reset resets offset
 pub fn (mut arena Arena) reset() {
 	arena.offset = 0
 }
