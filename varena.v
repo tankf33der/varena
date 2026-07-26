@@ -18,15 +18,17 @@ pub fn new(cap usize) !&Arena {
 }
 
 @[inline]
-fn align_up(current usize, align usize) usize {
-	assert align != 0 && align & (align - 1) == 0
+fn align_up(current usize, align usize) !usize {
+	if align != 0 && align & (align - 1) != 0 {
+		return error('wrong align')
+	}
 	return unsafe { (current + align - 1) & ~(align - 1) }
 }
 
 // alloc returns aligned pointer for align
 pub fn (mut arena Arena) alloc(want usize, align usize) !&u8 {
 	current := usize(voidptr(arena.base)) + arena.offset
-	aligned := align_up(current, align)
+	aligned := align_up(current, align)!
 	padding := aligned - current
 	//
 	if padding > arena.cap - arena.offset {
