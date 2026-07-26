@@ -58,7 +58,6 @@ pub fn (mut arena Arena) usage() usize {
 // free returns memory to OS
 pub fn (mut arena Arena) free() {
 	unsafe {
-		free(arena.base)
 		free(arena)
 	}
 }
