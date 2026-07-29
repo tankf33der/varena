@@ -30,6 +30,7 @@ pub fn (mut arena Arena) alloc(want usize, align usize) !&u8 {
 	current := usize(voidptr(arena.base)) + arena.offset
 	aligned := align_up(current, align)!
 	padding := aligned - current
+
 	//
 	if padding > arena.cap - arena.offset {
 		return error('no space left')
@@ -60,7 +61,7 @@ pub fn (mut arena Arena) usage() usize {
 // free returns memory to OS
 pub fn (mut arena Arena) free() {
 	unsafe {
-		free(arena)
+		free(arena.base)
 	}
 }
 

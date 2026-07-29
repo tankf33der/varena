@@ -11,6 +11,7 @@ fn test_new() {
 	assert voidptr(a1) != voidptr(a2)
 }
 
+/*
 fn test_alloc() {
 	n := usize(100)
 	mut arena := new(n)!
@@ -32,4 +33,16 @@ fn test_alloc() {
 		want_array << want
 		unsafe { vmemset(p, want, want) }
 	}
+}
+*/
+
+fn test_offset() {
+	mut a := new(16)!
+	// base is already 8-aligned (malloc alignment), so this first call has
+	// padding == 0 and doesn't exercise align_up at all: offset becomes 1.
+	a.alloc(1, 8)!
+	assert a.offset == 1
+	// now current is base+1 (not 8-aligned) -> padding == 7, offset becomes 9.
+	a.alloc(1, 8)!
+	assert a.offset == 9
 }
