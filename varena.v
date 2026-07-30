@@ -52,6 +52,7 @@ pub fn (mut arena Arena) alloc(want usize, align usize) !&u8 {
 }
 
 // nalloc returns non-aligned pointer
+@[inline]
 pub fn (mut arena Arena) nalloc(want usize) !&u8 {
 	if want > arena.cap - arena.offset {
 		return error('no space left')
