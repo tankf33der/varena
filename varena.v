@@ -1,5 +1,10 @@
 module varena
 
+#include <sys/mman.h>
+
+fn C.mmap(addr voidptr, len usize, prot i32, flags i32, fd i32, offset i64) voidptr
+fn C.munmap(addr voidptr, len usize) i32
+
 pub struct Arena {
 mut:
 	base   &u8 = unsafe { nil }
@@ -11,36 +16,39 @@ pub fn new(cap usize) !&Arena {
 	if cap == 0 {
 		return error('arena: zero size')
 	}
+	p := unsafe {
+		C.mmap(0, cap, C.PROT_READ | C.PROT_WRITE, C.MAP_ANONYMOUS | C.MAP_PRIVATE, -1,
+			0)
+	}
+	if p == &u8(C.MAP_FAILED) {
+		return error('arena: mmap failed')
+	}
 	return &Arena{
-		base: unsafe { malloc_noscan(cap) }
+		base: p
 		cap:  cap
 	}
 }
 
+// alloc returns a pointer aligned to `align` (power of two).
+// Bump is rounded up to `align` as well: alloc(1, 8) → XPPPPPPP, offset += 8.
 @[inline]
-fn align_up(current usize, align usize) !usize {
-	if align != 0 && align & (align - 1) != 0 {
+pub fn (mut arena Arena) alloc(want usize, align usize) !&u8 {
+	if align == 0 || align & (align - 1) != 0 {
 		return error('wrong align')
 	}
-	return unsafe { (current + align - 1) & ~(align - 1) }
-}
-
-// alloc returns aligned pointer for align
-pub fn (mut arena Arena) alloc(want usize, align usize) !&u8 {
-	current := usize(voidptr(arena.base)) + arena.offset
-	aligned := align_up(current, align)!
-	padding := aligned - current
-
-	//
-	if padding > arena.cap - arena.offset {
+	base := usize(voidptr(arena.base))
+	current := base + arena.offset
+	// start-align the pointer
+	start := (current + align - 1) & ~(align - 1)
+	padding := start - current
+	// end-align: data + pad so the region size is a multiple of align
+	rounded := (want + align - 1) & ~(align - 1)
+	remaining := arena.cap - arena.offset
+	if padding > remaining || rounded > remaining - padding {
 		return error('no space left')
 	}
-	if want > arena.cap - arena.offset - padding {
-		return error('no space left')
-	}
-	//
-	arena.offset += padding + want
-	return unsafe { &u8(voidptr(aligned)) }
+	arena.offset += padding + rounded
+	return unsafe { &u8(voidptr(start)) }
 }
 
 // nalloc returns non-aligned pointer
@@ -61,7 +69,7 @@ pub fn (mut arena Arena) usage() usize {
 // free returns memory to OS
 pub fn (mut arena Arena) free() {
 	unsafe {
-		free(arena.base)
+		C.munmap(arena.base, arena.cap)
 	}
 }
 
